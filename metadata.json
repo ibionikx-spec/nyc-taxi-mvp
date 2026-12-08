@@ -1,0 +1,18 @@
+{
+  "model": "Ridge",
+  "features": [
+    "zone",
+    "hour",
+    "weekday"
+  ],
+  "timezone": "America/New_York",
+  "weekday_convention": "Sunday=1, Monday=2, ..., Saturday=7",
+  "train_period": "2024-04-01 to 2024-04-20",
+  "validation_period": "2024-04-21 to 2024-04-25",
+  "test_period": "2024-04-26 to 2024-04-30",
+  "train_sample_rows": 50000,
+  "test_sample_rows": 20000,
+  "test_baseline_mae_minutes": 8.441746666666665,
+  "test_ridge_mae_minutes": 7.396406209529773,
+  "python_version": "3.13.18"
+}
