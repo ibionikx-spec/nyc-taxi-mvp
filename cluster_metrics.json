@@ -1,0 +1,12 @@
+{
+  "chosen_k": 3,
+  "silhouette": 0.35178295927257996,
+  "train_zones": 101,
+  "validation_zones": 92,
+  "matched_zones": 92,
+  "same_cluster_rate": 0.9130434782608695,
+  "source": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-04.parquet",
+  "processing": "PyArrow batches and pandas; scikit-learn KMeans",
+  "train_period": "2024-04-01 to 2024-04-20",
+  "validation_period": "2024-04-21 to 2024-04-25"
+}
