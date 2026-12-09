@@ -1,0 +1,14 @@
+{
+  "global_median_minutes": 13.0,
+  "minimum_training_trips": 30,
+  "timezone": "America/New_York",
+  "train_period": "2024-04-01 to 2024-04-20",
+  "validation_period": "2024-04-21 to 2024-04-25",
+  "test_period": "2024-05-01 to 2024-05-31",
+  "fallback_order": [
+    "route_and_hour",
+    "route",
+    "global"
+  ],
+  "destination_assumption": "Recorded drop-off zone represents the intended destination."
+}

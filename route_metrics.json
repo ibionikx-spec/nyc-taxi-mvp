@@ -1,0 +1,8 @@
+{
+  "test_rows": 3640898,
+  "mae_global": 9.317708598263549,
+  "mae_route": 5.44167838538726,
+  "mae_route_hour": 5.08792470978274,
+  "route_coverage": 0.9586409726391676,
+  "route_hour_coverage": 0.7203849160289577
+}

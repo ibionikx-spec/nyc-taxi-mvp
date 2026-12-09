@@ -14,9 +14,23 @@ st.set_page_config(
 )
 
 
-@st.cache_resource
-def load_model():
-    return joblib.load(ROOT / "regression.joblib")
+@st.cache_data
+def load_route_data():
+    routes = pd.read_csv(ROOT / "route_medians.csv")
+    route_hours = pd.read_csv(ROOT / "route_hour_medians.csv")
+    settings = json.loads(
+        (ROOT / "route_settings.json").read_text(encoding="utf-8")
+    )
+    metrics = json.loads(
+        (ROOT / "route_metrics.json").read_text(encoding="utf-8")
+    )
+    route_lookup = routes.set_index(
+        ["pickup_zone", "dropoff_zone"]
+    )["route_median"].to_dict()
+    route_hour_lookup = route_hours.set_index(
+        ["pickup_zone", "dropoff_zone", "hour"]
+    )["route_hour_median"].to_dict()
+    return route_lookup, route_hour_lookup, settings, metrics
 
 
 @st.cache_resource
@@ -33,12 +47,8 @@ def load_zones():
     )
 
 
-model = load_model()
+route_lookup, route_hour_lookup, route_settings, route_metrics = load_route_data()
 zones = load_zones()
-
-metadata = json.loads(
-    (ROOT / "metadata.json").read_text(encoding="utf-8")
-)
 
 zone_labels = {
     int(row.LocationID): f"{row.Borough} · {row.Zone}"
@@ -46,12 +56,19 @@ zone_labels = {
 }
 
 st.title("🚕 Dự đoán thời lượng taxi NYC")
-st.write("Chọn khu vực và thời điểm đón khách theo giờ New York.")
+st.write("Chọn điểm đón, điểm đến và thời điểm xuất phát theo giờ New York.")
 
 with st.form("prediction_form"):
     zone = st.selectbox(
         "Khu vực đón khách",
         options=list(zone_labels),
+        format_func=zone_labels.get,
+    )
+
+    destination = st.selectbox(
+        "Khu vực đến",
+        options=list(zone_labels),
+        index=list(zone_labels).index(230),
         format_func=zone_labels.get,
     )
 
@@ -80,12 +97,22 @@ if submitted:
         }]
     )
 
-    prediction = float(model.predict(features)[0])
+    prediction = route_hour_lookup.get((int(zone), int(destination), pickup_time.hour))
+    prediction_source = "Trung vị theo tuyến và giờ xuất phát."
+    if prediction is None:
+        prediction = route_lookup.get((int(zone), int(destination)))
+        prediction_source = "Dự phòng theo tuyến vì nhóm tuyến và giờ chưa đủ dữ liệu."
+    if prediction is None:
+        prediction = route_settings["global_median_minutes"]
+        prediction_source = "Dự phòng trung vị chung vì tuyến chưa đủ dữ liệu."
+
 
     st.metric(
         "Thời lượng dự kiến",
         f"{prediction:.1f} phút",
     )
+
+    st.caption(prediction_source)
 
     classification = load_classifier()
     probability = float(
@@ -95,7 +122,7 @@ if submitted:
     )
 
     st.metric(
-        "Xác suất chuyến trên 30 phút",
+        "Xác suất trên 30 phút theo điểm đón và thời gian",
         f"{probability:.1%}",
     )
 
@@ -107,6 +134,7 @@ if submitted:
     classification_metrics = json.loads(
         (ROOT / "classification_metrics.json").read_text(encoding="utf-8")
     )
+    st.caption("Cảnh báo dùng khu vực đón, giờ và ngày trong tuần. Điểm đến chỉ dùng cho ước tính thời lượng.")
     st.caption(
         f"Ngưỡng cảnh báo {classification['threshold']:.0%}. "
         f"Trên tập test, precision đạt {classification_metrics['precision']:.1%} "
@@ -114,19 +142,20 @@ if submitted:
     )
 
     st.caption(
-        f"{zone_labels[zone]} · "
+        f"{zone_labels[zone]} → {zone_labels[destination]} · "
         f"{pickup_date:%d/%m/%Y} lúc {pickup_time:%H:%M}"
     )
 
 st.caption(
-    "Mô hình học từ dữ liệu tháng 4/2024. "
-    "Đầu vào dự đoán gồm khu vực đón, giờ và ngày trong tuần."
+    f"Ước tính thời lượng từ lịch sử 01–20/04/2024, theo tuyến và giờ. "
+    f"Mỗi nhóm cần ít nhất {route_settings['minimum_training_trips']} chuyến; "
+    "các nhóm ít dữ liệu dùng dự phòng theo tuyến hoặc trung vị chung."
 )
 
 st.caption(
-    f"Sai số tuyệt đối trung bình trên "
-    f"{metadata['test_sample_rows']:,} chuyến test: "
-    f"{metadata['test_ridge_mae_minutes']:.2f} phút."
+    f"Sai số tuyệt đối trung bình trên {route_metrics['test_rows']:,} chuyến "
+    f"tháng 5/2024: {route_metrics['mae_route_hour']:.2f} phút. "
+    "Ngày nhập được dùng để tính ngày trong tuần cho cảnh báo."
 )
 
 @st.cache_data
